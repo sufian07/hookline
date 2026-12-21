@@ -51,6 +51,6 @@ module Hookline
     # Public base URL. Render sets RENDER_EXTERNAL_URL automatically.
     config.x.app_url = ENV["APP_URL"].presence || ENV["RENDER_EXTERNAL_URL"].presence
     # The one non-demo subscription target allowed in demo mode (see PaymentPipeline).
-    config.x.payment_pipeline_url = ENV["HOOKLINE_LEDGERLINE_URL"].presence
+    config.x.payment_pipeline_url = ENV["HOOKLINE_LEDGERLINE_URL"]&.strip.presence
   end
 end

@@ -6,12 +6,14 @@ class PaymentPipeline
   SOURCE_NAME = "Stripe payments".freeze
   TOKEN_FORMAT = /\A[A-Za-z0-9_-]{24,128}\z/
 
+  # Values are stripped: a line break pasted along with a secret is invisible in a
+  # dashboard, but makes every signature wrong.
   def self.from_env(env = ENV)
     new(
-      source_token: env["HOOKLINE_STRIPE_SOURCE_TOKEN"],
-      stripe_secret: env["HOOKLINE_STRIPE_SIGNING_SECRET"],
-      target_url: env["HOOKLINE_LEDGERLINE_URL"],
-      target_secret: env["HOOKLINE_LEDGERLINE_SECRET"]
+      source_token: env["HOOKLINE_STRIPE_SOURCE_TOKEN"]&.strip,
+      stripe_secret: env["HOOKLINE_STRIPE_SIGNING_SECRET"]&.strip,
+      target_url: env["HOOKLINE_LEDGERLINE_URL"]&.strip,
+      target_secret: env["HOOKLINE_LEDGERLINE_SECRET"]&.strip
     )
   end
 
