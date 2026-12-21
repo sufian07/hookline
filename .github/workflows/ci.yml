@@ -142,6 +142,7 @@ jobs:
           test "$code" = 202
 
       - name: Load test ingest
+        shell: bash # turns on pipefail, so a failure is not hidden by tee
         run: |
           {
             echo "### Ingest load test (GitHub-hosted runner, Docker image)"
