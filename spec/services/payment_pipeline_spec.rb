@@ -30,6 +30,21 @@ RSpec.describe PaymentPipeline do
     )
   end
 
+  it "ignores stray whitespace around pasted settings, which would silently break signatures" do
+    env = {
+      "HOOKLINE_STRIPE_SOURCE_TOKEN" => " #{settings[:source_token]}\n",
+      "HOOKLINE_STRIPE_SIGNING_SECRET" => "#{settings[:stripe_secret]}\n",
+      "HOOKLINE_LEDGERLINE_URL" => "#{settings[:target_url]} ",
+      "HOOKLINE_LEDGERLINE_SECRET" => "#{settings[:target_secret]}\r\n"
+    }
+
+    expect(described_class.from_env(env).call).to be(true)
+
+    source = Source.find_by_token(settings[:source_token])
+    expect(source.signing_secret).to eq(settings[:stripe_secret])
+    expect(source.subscriptions.sole).to have_attributes(url: settings[:target_url], signing_secret: settings[:target_secret])
+  end
+
   it "can run on every boot without creating duplicates" do
     2.times { run }
 
