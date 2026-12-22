@@ -151,3 +151,7 @@ Sources can instead use **Stripe's scheme** (`"verification": "stripe"` when cre
 ## Decisions
 
 See [docs/adr](docs/adr).
+
+## License
+
+[MIT](LICENSE)
