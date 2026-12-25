@@ -16,9 +16,10 @@ it("switches status", async () => {
   const listDeliveries = vi.fn().mockResolvedValue(page([]));
   render(<DeliveriesPage client={fakeClient({ listDeliveries })} />);
 
-  await userEvent.selectOptions(screen.getByLabelText("Status"), "delivered");
+  await userEvent.click(screen.getByRole("button", { name: "Delivered" }));
 
   expect(listDeliveries).toHaveBeenLastCalledWith({ status: "delivered", before: undefined });
+  expect(screen.getByRole("button", { name: "Delivered" })).toHaveAttribute("aria-pressed", "true");
 });
 
 it("replays from the list", async () => {

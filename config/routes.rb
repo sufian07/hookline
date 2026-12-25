@@ -2,6 +2,7 @@ Rails.application.routes.draw do
   get "up" => "rails/health#show", as: :rails_health_check
   root to: redirect("/dashboard/")
   post "in/:token" => "ingest#create"
+  get "demo" => "demo#show"
   post "demo/receiver" => "demo#receive"
 
   namespace :api do

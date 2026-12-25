@@ -11,7 +11,7 @@ function detail(status: "dead" | "pending" = "dead"): Detail {
     payload: { order: 42 },
     deliveries: [
       {
-        ...delivery({ id: 9, status, attempts_count: 2 }),
+        ...delivery({ id: 9, status, attempts_count: 2 }), subscription_url: "https://receiver.example.com/hooks",
         attempts: [
           attempt({ number: 1, response_code: 500 }),
           attempt({ number: 2, response_code: null, error: "Net::OpenTimeout" }),

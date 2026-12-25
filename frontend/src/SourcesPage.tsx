@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import type { Client, Source, Subscription, Verification } from "./api";
-import { formatTime, messageOf } from "./format";
+import { messageOf } from "./format";
+import { TimeAgo } from "./TimeAgo";
 import { usePagedList } from "./usePagedList";
 
 export function SourcesPage({ client, canWrite = true }: { client: Client; canWrite?: boolean }) {
@@ -28,7 +29,8 @@ export function SourcesPage({ client, canWrite = true }: { client: Client; canWr
 
   return (
     <section>
-      <h2>Sources</h2>
+      <h1>Sources</h1>
+      <p className="lead">Each source has its own address and signing secret. Subscriptions say where its events go.</p>
       {canWrite && (
       <form className="card toolbar" onSubmit={create}>
         <label>
@@ -90,7 +92,7 @@ function SourceRow({ client, canWrite, source, open, onToggle }: SourceRowProps)
         <strong>{source.name}</strong>
         {source.verification === "stripe" && <span className="badge">Stripe-signed</span>}
         <span className="muted">
-          #{source.id}, created {formatTime(source.created_at)}
+          #{source.id}, created <TimeAgo at={source.created_at} />
         </span>
         <button type="button" aria-expanded={open} aria-label={`Subscriptions for ${source.name}`} onClick={onToggle}>
           Subscriptions
@@ -138,7 +140,7 @@ function Subscriptions({ client, canWrite, sourceId }: { client: Client; canWrit
   return (
     <div>
       {list.items.length > 0 && (
-        <table>
+        <table className="stack">
           <thead>
             <tr>
               <th>URL</th>
@@ -150,7 +152,7 @@ function Subscriptions({ client, canWrite, sourceId }: { client: Client; canWrit
           <tbody>
             {list.items.map((subscription) => (
               <tr key={subscription.id}>
-                <td className="mono">{subscription.url}</td>
+                <td className="mono full">{subscription.url}</td>
                 <td>{subscription.event_filter ?? "All"}</td>
                 <td>{subscription.active ? "Active" : "Paused"}</td>
                 <td>

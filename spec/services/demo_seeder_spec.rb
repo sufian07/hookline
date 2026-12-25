@@ -30,9 +30,20 @@ RSpec.describe DemoSeeder, :demo_mode do
     Delivery.includes(:delivery_attempts).find_each do |delivery|
       attempts = delivery.delivery_attempts.sort_by(&:number)
       expect(attempts.map(&:number)).to eq((1..delivery.attempts_count).to_a)
+      expect(delivery.updated_at).to eq(attempts.last.created_at)
       expect(attempts.last.response_code).to eq(200) if delivery.status == "delivered"
       expect(attempts.size).to eq(delivery.attempt_limit) if delivery.status == "dead"
       expect(attempts.map(&:response_code)).not_to include(200) unless delivery.status == "delivered"
+    end
+  end
+
+  it "spaces the attempts of dead deliveries like real retries" do
+    seed
+
+    Delivery.where(status: "dead").includes(:delivery_attempts).find_each do |delivery|
+      times = delivery.delivery_attempts.sort_by(&:number).map(&:created_at)
+      gaps = times.each_cons(2).map { |earlier, later| later - earlier }
+      gaps.each.with_index(1) { |gap, number| expect(gap).to be >= Backoff.delay(number, jitter: 0) }
     end
   end
 

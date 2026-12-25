@@ -37,9 +37,11 @@ export interface CreatedSubscription extends Subscription {
 export interface EventSummary {
   id: number;
   source_id: number;
+  source_name: string;
   event_type: string;
   idempotency_key: string;
   received_at: string;
+  deliveries: { id: number; status: DeliveryStatus }[];
 }
 
 export interface Delivery {
@@ -63,7 +65,7 @@ export interface Attempt {
 
 export interface EventDetail extends EventSummary {
   payload: unknown;
-  deliveries: (Delivery & { attempts: Attempt[] })[];
+  deliveries: (Delivery & { subscription_url: string; attempts: Attempt[] })[];
 }
 
 export interface Client {
@@ -96,6 +98,18 @@ export class ApiError extends Error {
     super(message);
     this.name = "ApiError";
     this.status = status;
+  }
+}
+
+// Only a public demo answers this. Anywhere else there is no token to offer.
+export async function findDemoToken(): Promise<string | null> {
+  try {
+    const response = await fetch("/demo", { headers: { Accept: "application/json" } });
+    if (!response.ok) return null;
+    const body = (await response.json()) as { viewer_token?: string };
+    return body.viewer_token ?? null;
+  } catch {
+    return null;
   }
 }
 

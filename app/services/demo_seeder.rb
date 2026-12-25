@@ -4,6 +4,8 @@ class DemoSeeder
   SOURCE_NAME = "Demo shop".freeze
   EVENT_TYPES = %w[order.created order.paid order.refunded customer.updated].freeze
   EVENT_COUNT = 40
+  # Longer than eight attempts can take, so a dead delivery never needs attempts in the future.
+  DEAD_AFTER = 65.minutes
   FAILURES = [ [ 503, nil ], [ 500, nil ], [ nil, "Net::ReadTimeout" ] ].freeze
 
   def self.payload(index, event_type, random)
@@ -43,7 +45,7 @@ class DemoSeeder
   end
 
   def seed_delivery(event, subscription)
-    status, outcomes = plan_outcomes
+    status, outcomes = plan_outcomes(@now - event.received_at)
     delivery = event.deliveries.create!(
       subscription:, status:, attempts_count: outcomes.size,
       next_attempt_at: status == "pending" ? @now + Backoff.delay(outcomes.size, jitter: @random.rand) : event.received_at
@@ -51,9 +53,9 @@ class DemoSeeder
     record_attempts(delivery, event.received_at, outcomes)
   end
 
-  def plan_outcomes
+  def plan_outcomes(age)
     roll = @random.rand
-    if roll < 0.7
+    if roll < 0.7 || (roll >= 0.85 && age < DEAD_AFTER)
       [ "delivered", failures(@random.rand(0..2)) + [ [ 200, nil ] ] ]
     elsif roll < 0.85
       [ "pending", failures(@random.rand(1..3)) ]
@@ -67,12 +69,14 @@ class DemoSeeder
   end
 
   def record_attempts(delivery, started_at, outcomes)
-    at = started_at
+    at = last_at = started_at
     outcomes.each.with_index(1) do |(code, error), number|
+      last_at = [ at, @now ].min
       delivery.delivery_attempts.create!(
-        number:, response_code: code, error:, duration_ms: @random.rand(40..400), created_at: [ at, @now ].min
+        number:, response_code: code, error:, duration_ms: @random.rand(40..400), created_at: last_at
       )
       at += Backoff.delay(number, jitter: @random.rand)
     end
+    delivery.update_columns(updated_at: last_at)
   end
 end

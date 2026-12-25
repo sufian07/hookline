@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { Client, DeliveryStatus } from "./api";
 import { canReplay, formatTime, messageOf } from "./format";
 import { StatusBadge } from "./StatusBadge";
+import { TimeAgo } from "./TimeAgo";
 import { usePagedList } from "./usePagedList";
 
 const STATUSES: { value: DeliveryStatus; label: string }[] = [
@@ -32,31 +33,27 @@ export function DeliveriesPage({ client, canWrite = true }: { client: Client; ca
 
   return (
     <section>
-      <h2>Deliveries</h2>
-      <div className="toolbar">
-        <label>
-          Status
-          <select value={status} onChange={(e) => setStatus(e.target.value as DeliveryStatus)}>
-            {STATUSES.map((s) => (
-              <option key={s.value} value={s.value}>
-                {s.label}
-              </option>
-            ))}
-          </select>
-        </label>
+      <h1>Deliveries</h1>
+      <p className="lead">Dead ones used up every try. Fix the receiver, then replay them.</p>
+      <div className="tabs" role="group" aria-label="Status">
+        {STATUSES.map((s) => (
+          <button key={s.value} type="button" aria-pressed={status === s.value} onClick={() => setStatus(s.value)}>
+            {s.label}
+          </button>
+        ))}
       </div>
       {error && <p role="alert" className="error">{error}</p>}
       {!list.loading && !list.error && list.items.length === 0 && <p className="muted">Nothing here.</p>}
       {list.items.length > 0 && (
-        <table>
+        <table className="stack">
           <thead>
             <tr>
               <th>Delivery</th>
               <th>Event</th>
-              <th>Subscription</th>
+              <th className="wide">Subscription</th>
               <th>Status</th>
               <th>Attempts</th>
-              <th>Next attempt</th>
+              <th className="wide">{status === "pending" ? "Next attempt" : "Last change"}</th>
               <th />
             </tr>
           </thead>
@@ -67,14 +64,16 @@ export function DeliveriesPage({ client, canWrite = true }: { client: Client; ca
                 <td>
                   <a href={`#/events/${delivery.event_id}`}>#{delivery.event_id}</a>
                 </td>
-                <td>{delivery.subscription_id}</td>
+                <td className="wide">{delivery.subscription_id}</td>
                 <td>
                   <StatusBadge status={delivery.status} />
                 </td>
                 <td>
                   {delivery.attempts_count} / {delivery.attempt_limit}
                 </td>
-                <td>{delivery.status === "pending" ? formatTime(delivery.next_attempt_at) : "—"}</td>
+                <td className="wide">
+                  {delivery.status === "pending" ? formatTime(delivery.next_attempt_at) : <TimeAgo at={delivery.updated_at} />}
+                </td>
                 <td>
                   {canWrite && canReplay(delivery.status) && (
                     <button type="button" aria-label={`Replay delivery ${delivery.id}`} onClick={() => replay(delivery.id)}>

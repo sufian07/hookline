@@ -12,14 +12,20 @@ module Api
     end
 
     def event(event)
-      event.slice(:id, :source_id, :event_type, :idempotency_key, :received_at)
+      event.slice(:id, :source_id, :event_type, :idempotency_key, :received_at).merge(
+        source_name: event.source.name,
+        deliveries: event.deliveries.sort_by(&:id).map { |delivery| delivery.slice(:id, :status) }
+      )
     end
 
     def event_detail(event)
       event(event).merge(
         payload: JSON.parse(event.payload),
         deliveries: event.deliveries.map do |delivery|
-          delivery(delivery).merge(attempts: delivery.delivery_attempts.sort_by(&:number).map { |attempt| attempt(attempt) })
+          delivery(delivery).merge(
+            subscription_url: delivery.subscription.url,
+            attempts: delivery.delivery_attempts.sort_by(&:number).map { |attempt| attempt(attempt) }
+          )
         end
       )
     end

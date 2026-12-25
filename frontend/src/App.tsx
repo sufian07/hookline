@@ -1,9 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
-import { createClient, type Client, type Role } from "./api";
+import { createClient, findDemoToken, type Client, type Role } from "./api";
 import { DeliveriesPage } from "./DeliveriesPage";
 import { EventDetail } from "./EventDetail";
 import { EventsPage } from "./EventsPage";
+import { Landing } from "./Landing";
 import { SourcesPage } from "./SourcesPage";
+import { Brand } from "./Tackle";
 import { TokenForm } from "./TokenForm";
 
 const TOKEN_KEY = "hookline.token";
@@ -46,7 +48,12 @@ function writeToken(token: string | null) {
   }
 }
 
-export function App({ makeClient = createClient }: { makeClient?: (token: string) => Client }) {
+interface Props {
+  makeClient?: (token: string) => Client;
+  findDemo?: () => Promise<string | null>;
+}
+
+export function App({ makeClient = createClient, findDemo = findDemoToken }: Props) {
   const [token, setToken] = useState<string | null>(readToken);
   const [role, setRole] = useState<Role | null>(null);
   const client = useMemo(() => (token ? makeClient(token) : null), [token, makeClient]);
@@ -78,13 +85,11 @@ export function App({ makeClient = createClient }: { makeClient?: (token: string
   }, [client, role]);
 
   if (!client) {
+    const verify = (candidate: string) => makeClient(candidate).session().then((session) => session.role);
     return (
-      <main>
-        <TokenForm
-          verify={(candidate) => makeClient(candidate).session().then((session) => session.role)}
-          onAccept={signIn}
-        />
-      </main>
+      <Landing findDemo={findDemo} verify={verify} onAccept={signIn}>
+        <TokenForm verify={verify} onAccept={signIn} />
+      </Landing>
     );
   }
 
@@ -101,7 +106,7 @@ export function App({ makeClient = createClient }: { makeClient?: (token: string
   return (
     <>
       <header>
-        <strong>Hookline</strong>
+        <Brand />
         <nav>
           <a href="#/events" aria-current={route.name.startsWith("event") ? "page" : undefined}>
             Events
@@ -119,7 +124,7 @@ export function App({ makeClient = createClient }: { makeClient?: (token: string
       </header>
       <main>
         {!canWrite && (
-          <p className="notice">Read-only demo: you can browse everything here, but changes are turned off.</p>
+          <p className="muted">Read-only demo: you can browse everything here, but changes are turned off.</p>
         )}
         {route.name === "events" && <EventsPage client={client} />}
         {route.name === "event" && <EventDetail client={client} id={route.id} canWrite={canWrite} />}

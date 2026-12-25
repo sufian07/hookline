@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import type { Client } from "./api";
-import { formatTime } from "./format";
+import { StatusBadge } from "./StatusBadge";
+import { TimeAgo } from "./TimeAgo";
 import { usePagedList } from "./usePagedList";
 
 export function EventsPage({ client }: { client: Client }) {
@@ -17,7 +18,8 @@ export function EventsPage({ client }: { client: Client }) {
 
   return (
     <section>
-      <h2>Events</h2>
+      <h1>Events</h1>
+      <p className="lead">Each webhook is stored once, then sent to every subscriber that wants it.</p>
       <form className="toolbar" onSubmit={applyFilter}>
         <label>
           Event type
@@ -28,14 +30,15 @@ export function EventsPage({ client }: { client: Client }) {
       {list.error && <p role="alert" className="error">{list.error}</p>}
       {!list.loading && !list.error && list.items.length === 0 && <p className="muted">No events yet.</p>}
       {list.items.length > 0 && (
-        <table>
+        <table className="stack">
           <thead>
             <tr>
               <th>Event</th>
               <th>Type</th>
-              <th>Source</th>
-              <th>Idempotency key</th>
+              <th className="wide">Source</th>
+              <th className="wide">Idempotency key</th>
               <th>Received</th>
+              <th>Deliveries</th>
             </tr>
           </thead>
           <tbody>
@@ -45,9 +48,18 @@ export function EventsPage({ client }: { client: Client }) {
                   <a href={`#/events/${event.id}`}>#{event.id}</a>
                 </td>
                 <td>{event.event_type}</td>
-                <td>{event.source_id}</td>
-                <td className="mono">{event.idempotency_key}</td>
-                <td>{formatTime(event.received_at)}</td>
+                <td className="wide">{event.source_name}</td>
+                <td className="mono wide">{event.idempotency_key}</td>
+                <td>
+                  <TimeAgo at={event.received_at} />
+                </td>
+                <td>
+                  <span className="badges">
+                    {event.deliveries.map((delivery) => (
+                      <StatusBadge key={delivery.id} status={delivery.status} />
+                    ))}
+                  </span>
+                </td>
               </tr>
             ))}
           </tbody>

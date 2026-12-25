@@ -1,7 +1,10 @@
 import { useEffect, useState } from "react";
+import { AttemptLine } from "./AttemptLine";
 import type { Client, EventDetail as Detail } from "./api";
-import { canReplay, formatTime, messageOf } from "./format";
+import { canReplay, messageOf } from "./format";
 import { StatusBadge } from "./StatusBadge";
+import { TimeAgo } from "./TimeAgo";
+import { useRefresh } from "./useRefresh";
 
 export function EventDetail({ client, id, canWrite = true }: { client: Client; id: number; canWrite?: boolean }) {
   const [event, setEvent] = useState<Detail | null>(null);
@@ -19,6 +22,12 @@ export function EventDetail({ client, id, canWrite = true }: { client: Client; i
       cancelled = true;
     };
   }, [client, id]);
+
+  const moving = event?.deliveries.some((d) => d.status === "pending" || d.status === "delivering") ?? false;
+  useRefresh(() => {
+    // A failed refresh is not worth an error message: the page keeps what it has and tries again.
+    client.getEvent(id).then((latest) => setEvent((current) => (current?.id === latest.id ? latest : current)), () => {});
+  }, moving);
 
   async function replay(deliveryId: number) {
     setError(null);
@@ -40,31 +49,39 @@ export function EventDetail({ client, id, canWrite = true }: { client: Client; i
       <p>
         <a href="#/events">← Events</a>
       </p>
-      <h2>Event #{id}</h2>
+      <h1>Event #{id}</h1>
       {error && <p role="alert" className="error">{error}</p>}
       {event && (
         <>
           <dl className="facts">
-            <dt>Type</dt>
-            <dd>{event.event_type}</dd>
-            <dt>Source</dt>
-            <dd>{event.source_id}</dd>
-            <dt>Idempotency key</dt>
-            <dd className="mono">{event.idempotency_key}</dd>
-            <dt>Received</dt>
-            <dd>{formatTime(event.received_at)}</dd>
+            <div>
+              <dt>Type</dt>
+              <dd className="mono">{event.event_type}</dd>
+            </div>
+            <div>
+              <dt>Source</dt>
+              <dd>{event.source_name}</dd>
+            </div>
+            <div>
+              <dt>Received</dt>
+              <dd>
+                <TimeAgo at={event.received_at} />
+              </dd>
+            </div>
+            <div>
+              <dt>Idempotency key</dt>
+              <dd className="mono">{event.idempotency_key}</dd>
+            </div>
           </dl>
-          <h3>Payload</h3>
-          <pre>{JSON.stringify(event.payload, null, 2)}</pre>
-          <h3>Deliveries</h3>
+          <h2>Deliveries</h2>
           {event.deliveries.length === 0 && <p className="muted">No subscriptions matched this event.</p>}
           {event.deliveries.map((delivery) => (
             <div className="card" key={delivery.id}>
               <div className="row">
-                <strong>
-                  Delivery {delivery.id} to subscription {delivery.subscription_id}
-                </strong>
                 <StatusBadge status={delivery.status} />
+                <span className="grow">
+                  Delivery {delivery.id} to <span className="mono">{delivery.subscription_url}</span>
+                </span>
                 <span className="muted">
                   {delivery.attempts_count} of {delivery.attempt_limit} attempts
                 </span>
@@ -74,6 +91,11 @@ export function EventDetail({ client, id, canWrite = true }: { client: Client; i
                   </button>
                 )}
               </div>
+              <AttemptLine
+                attempts={delivery.attempts}
+                status={delivery.status}
+                nextAttemptAt={delivery.next_attempt_at}
+              />
               {delivery.attempts.length > 0 && (
                 <table aria-label={`Attempts for delivery ${delivery.id}`}>
                   <thead>
@@ -81,7 +103,7 @@ export function EventDetail({ client, id, canWrite = true }: { client: Client; i
                       <th>#</th>
                       <th>Response</th>
                       <th>Error</th>
-                      <th>Duration</th>
+                      <th className="wide">Duration</th>
                       <th>At</th>
                     </tr>
                   </thead>
@@ -91,8 +113,11 @@ export function EventDetail({ client, id, canWrite = true }: { client: Client; i
                         <td>{attempt.number}</td>
                         <td>{attempt.response_code ?? "—"}</td>
                         <td className="mono">{attempt.error ?? "—"}</td>
-                        <td>{attempt.duration_ms} ms</td>
-                        <td>{formatTime(attempt.created_at)}</td>
+                        <td className="wide">{attempt.duration_ms} ms</td>
+                        <td>
+                          <span className="wide">{attempt.created_at.slice(0, 10)} </span>
+                          {attempt.created_at.slice(11, 19)} UTC
+                        </td>
                       </tr>
                     ))}
                   </tbody>
@@ -100,6 +125,8 @@ export function EventDetail({ client, id, canWrite = true }: { client: Client; i
               )}
             </div>
           ))}
+          <h2>Payload</h2>
+          <pre>{JSON.stringify(event.payload, null, 2)}</pre>
         </>
       )}
     </section>

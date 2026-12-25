@@ -26,16 +26,15 @@ export function TokenForm({ verify, onAccept }: Props) {
   }
 
   return (
-    <form className="card narrow" onSubmit={submit}>
-      <h1>Hookline</h1>
+    <form className="toolbar" onSubmit={submit}>
       <label>
         Access token
         <input type="password" autoComplete="off" value={token} onChange={(e) => setToken(e.target.value)} />
       </label>
-      {error && <p role="alert" className="error">{error}</p>}
       <button type="submit" disabled={busy || token === ""}>
         Sign in
       </button>
+      {error && <p role="alert" className="error">{error}</p>}
     </form>
   );
 }

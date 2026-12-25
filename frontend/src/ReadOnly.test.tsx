@@ -31,7 +31,7 @@ it("hides replay on an event for a viewer", async () => {
   const getEvent = vi.fn().mockResolvedValue({
     ...event({ id: 5 }),
     payload: {},
-    deliveries: [{ ...delivery({ id: 9, status: "dead" }), attempts: [attempt({ response_code: 500 })] }],
+    deliveries: [{ ...delivery({ id: 9, status: "dead" }), subscription_url: "https://receiver.example.com/hooks", attempts: [attempt({ response_code: 500 })] }],
   });
   render(<EventDetail id={5} canWrite={false} client={fakeClient({ getEvent })} />);
 

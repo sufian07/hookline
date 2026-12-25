@@ -42,3 +42,13 @@ it("shows a load error", async () => {
 
   expect(await screen.findByRole("alert")).toHaveTextContent("Network down");
 });
+
+it("shows how each event's deliveries are doing", async () => {
+  const listEvents = vi.fn().mockResolvedValue(
+    page([event({ id: 7, deliveries: [{ id: 1, status: "delivered" }, { id: 2, status: "dead" }] })]),
+  );
+  render(<EventsPage client={fakeClient({ listEvents })} />);
+
+  expect(await screen.findByText("delivered")).toBeInTheDocument();
+  expect(screen.getByText("dead")).toBeInTheDocument();
+});

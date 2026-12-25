@@ -26,9 +26,11 @@ export function event(overrides: Partial<EventSummary> = {}): EventSummary {
   return {
     id: 1,
     source_id: 1,
+    source_name: "Shop",
     event_type: "order.paid",
     idempotency_key: "evt-1",
     received_at: "2026-11-26T08:30:00.000Z",
+    deliveries: [],
     ...overrides,
   };
 }

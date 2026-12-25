@@ -6,7 +6,7 @@ export default defineConfig({
   plugins: [react()],
   build: { outDir: "../public/dashboard", emptyOutDir: true },
   base: "/dashboard/",
-  server: { proxy: { "/api": "http://localhost:3000" } },
+  server: { proxy: { "/api": "http://localhost:3000", "/demo": "http://localhost:3000" } },
   test: {
     environment: "jsdom",
     setupFiles: ["./src/test/setup.ts"],

@@ -121,6 +121,8 @@ jobs:
           test "$events" -ge 40
           test "$(curl -s -o /dev/null -w '%{http_code}' -X POST -H "$viewer" -H 'Content-Type: application/json' -d '{"name":"x"}' "$base/api/sources")" = 403
           test "$(curl -s -o /dev/null -w '%{http_code}' "$base/dashboard/")" = 200
+          test "$(curl -sf "$base/demo")" = "{\"viewer_token\":\"$VIEWER_TOKEN\"}"
+          test "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:3000/demo)" = 404
 
       - name: Demo mode also builds the payment pipeline, and Stripe-signed events reach it
         run: |

@@ -4,7 +4,9 @@
 
 A small webhook gateway built with Rails 8. It receives signed webhooks, stores each one once, and delivers them to subscribers with retries.
 
-**Live demo:** [hookline-twph.onrender.com](https://hookline-twph.onrender.com/). Sign in with the read-only token `demo-viewer`. It runs on Render's free plan, so the first visit after a quiet spell takes about a minute, and the data resets whenever it restarts.
+**Live demo:** [hookline-twph.onrender.com](https://hookline-twph.onrender.com/). Press **Look around the demo**; no sign-in needed. It runs on Render's free plan, so the first visit after a quiet spell takes about a minute, and the data resets whenever it restarts.
+
+![One event with two deliveries: one got through on the third try, the other used up all eight](docs/event.jpg)
 
 ## What works
 
@@ -17,7 +19,7 @@ A small webhook gateway built with Rails 8. It receives signed webhooks, stores 
 - **Replay:** re-queue a dead or delivered delivery with a fresh set of attempts
 - **Access:** an admin token for everything, and an optional read-only viewer token
 - **Rate limits:** per source token on ingest, per API token on the API
-- **Dashboard:** React and TypeScript, served by Rails at `/dashboard/`. Browse events and their attempts, find dead deliveries and replay them, create sources and subscriptions, and pause or resume subscriptions. Viewers see everything but cannot change it.
+- **Dashboard:** React and TypeScript, served by Rails at `/dashboard/`. Each delivery is drawn as a fishing line: every attempt is a cast, and the space between casts is the backoff. Browse events and their attempts, find dead deliveries and replay them, create sources and subscriptions, and pause or resume subscriptions. Viewers see everything but cannot change it.
 
 Delivery is at least once. Receivers should de-duplicate on `X-Hookline-Delivery`.
 
@@ -50,6 +52,8 @@ bin/jobs   # workers; needs fork, so Linux or macOS
 
 ## Dashboard
 
+![The first page, with a button that opens the demo](docs/start.jpg)
+
 ```sh
 cd frontend
 npm ci
@@ -64,7 +68,7 @@ Then open `http://localhost:3000/` and sign in with a token. The token is kept i
 | Variable | Purpose |
 |---|---|
 | `HOOKLINE_ADMIN_TOKEN` | Full API access. Without it, nobody has write access. |
-| `HOOKLINE_VIEWER_TOKEN` | Optional read-only access. Writes return 403. |
+| `HOOKLINE_VIEWER_TOKEN` | Optional read-only access. Writes return 403. In demo mode this token is public: `GET /demo` gives it to any visitor. |
 | `HOOKLINE_DEMO_MODE=1` | Loads demo data into an empty database, sends a demo event every 5 minutes, and only allows subscriptions to the built-in demo receiver. |
 | `APP_URL` | Public base URL, used to build the demo receiver's address. On Render, `RENDER_EXTERNAL_URL` is used instead. |
 | `HOOKLINE_INGEST_PER_MINUTE`, `HOOKLINE_API_PER_MINUTE` | Rate limits; defaults 120 and 300. |
@@ -95,7 +99,7 @@ Free-plan limits:
 - **No persistent disk:** every restart or wake-up starts again from fresh demo data.
 - **Retries pause while asleep:** the sweep catches up when the service wakes.
 
-The demo's viewer token is `demo-viewer`. It is public on purpose and read-only. In demo mode, subscriptions can only point at the built-in receiver, which fails about a third of requests so retries and dead letters are visible.
+The demo's viewer token is `demo-viewer`. It is public on purpose and read-only, and `GET /demo` hands it to the dashboard so visitors need not type it. Outside demo mode that address returns 404. In demo mode, subscriptions can only point at the built-in receiver, which fails about a third of requests so retries and dead letters are visible.
 
 ## Performance
 
